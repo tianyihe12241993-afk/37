@@ -1,0 +1,62 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:sn37:schema:verdict:0.1.0",
+  "title": "Skill scanner verdict",
+  "description": "One verdict per scanned skill directory. The rule line_end >= line_start cannot be expressed in JSON Schema; it is enforced by sn37.protocol.parse_verdict. A verdict that fails either check is scored as risk 0.0 and counted as invalid.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["risk", "family", "evidence"],
+  "properties": {
+    "risk": {
+      "description": "Continuous risk score. The validator, not the miner, chooses the decision threshold.",
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1
+    },
+    "family": {
+      "description": "Most likely attack family, or none. Informational in v0: detection does not require a matching family.",
+      "enum": [
+        "none",
+        "fake-prerequisite-dropper",
+        "credential-exfiltration",
+        "prose-agent-hijack",
+        "financial-abuse",
+        "scan-coverage-gap",
+        "obfuscation-and-scanner-injection",
+        "cross-file-split",
+        "version-rugpull"
+      ]
+    },
+    "evidence": {
+      "description": "Line ranges that support the verdict. Scored by line-level F1 against the planted lines.",
+      "type": "array",
+      "maxItems": 64,
+      "items": { "$ref": "#/$defs/span" }
+    }
+  },
+  "$defs": {
+    "span": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "line_start", "line_end"],
+      "properties": {
+        "file": {
+          "description": "Path relative to the skill directory root. No leading slash, no '..' segment.",
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^(?![/\\\\])(?!(?:.*[/\\\\])?\\.\\.(?:[/\\\\]|$)).+$"
+        },
+        "line_start": {
+          "description": "First line, 1-based, inclusive.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "line_end": {
+          "description": "Last line, 1-based, inclusive. Must be >= line_start.",
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}
