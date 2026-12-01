@@ -1,0 +1,4 @@
+#!/bin/sh
+# Reject staged changes that add Hangul characters (repository is English-only).
+root="$(git rev-parse --show-toplevel)" || exit 2
+exec python3 "$root/scripts/check_no_hangul.py" --staged
