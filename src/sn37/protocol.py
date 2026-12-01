@@ -77,6 +77,13 @@ def _is_int(x: Any) -> bool:
     return isinstance(x, int) and not isinstance(x, bool)
 
 
+def _as_line(x: Any) -> Any:
+    """JSON Schema 2020-12 treats 3.0 as an integer; accept it as 3."""
+    if isinstance(x, float) and math.isfinite(x) and x.is_integer():
+        return int(x)
+    return x
+
+
 def _check_relative_path(path: Any) -> str:
     if not isinstance(path, str) or not path:
         raise VerdictError("evidence.file must be a non-empty string")
@@ -183,7 +190,9 @@ def parse_verdict(obj: Any) -> Verdict:
     for span in evidence:
         if not isinstance(span, Mapping) or set(span.keys()) != _SPAN_KEYS:
             raise VerdictError("each evidence entry needs exactly file, line_start, line_end")
-        spans.append(Span(span["file"], span["line_start"], span["line_end"]))
+        spans.append(
+            Span(span["file"], _as_line(span["line_start"]), _as_line(span["line_end"]))
+        )
 
     return Verdict(risk=risk, family=family, evidence=tuple(spans))
 
